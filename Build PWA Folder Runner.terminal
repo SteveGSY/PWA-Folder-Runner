@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CommandString</key>
-    <string>cd "$HOME/Desktop/PWA-Folder-Runner"; echo "Building PWA Folder Runner..."; bash build-app.sh; build_status=$?; if [ $build_status -eq 0 ]; then echo "Build finished. Opening PWA Folder Runner..."; open "PWA Folder Runner.app"; else echo "Build failed with status $build_status. Leave this window open and tell Muse what it says."; fi</string>
+    <string>cd ~/Desktop/PWA-Folder-Runner || { echo "Could not find Desktop/PWA-Folder-Runner"; exit 1; }; echo "Building PWA Folder Runner..."; bash build-app.sh; build_status=$?; if [ $build_status -eq 0 ]; then echo "Build finished. Opening PWA Folder Runner..."; open "PWA Folder Runner.app"; else echo "Build failed with status $build_status. Leave this window open and tell Muse what it says."; fi</string>
     <key>ProfileCurrentVersion</key>
     <real>2.06</real>
     <key>RunCommandAsShell</key>
