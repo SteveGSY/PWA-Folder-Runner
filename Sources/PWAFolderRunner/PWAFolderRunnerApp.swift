@@ -8,9 +8,10 @@ struct PWAFolderRunnerApp: App {
         WindowGroup("PWA Folder Runner") {
             ContentView()
                 .environmentObject(model)
-                .frame(minWidth: 900, minHeight: 600)
+                .frame(minWidth: 920, minHeight: 820)
         }
         .windowStyle(.titleBar)
+        .defaultSize(width: 1120, height: 860)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Choose Folder…") { model.chooseFolder() }
