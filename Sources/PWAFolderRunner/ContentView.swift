@@ -8,7 +8,7 @@ struct ContentView: View {
         HSplitView {
             ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("PWA Folder Runner 2.0")
+                Text("PWA Folder Runner 2.1")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -22,7 +22,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle("Simulate Google Drive", isOn: $model.simulateDrive)
                         .toggleStyle(.switch)
-                    Text("Fake Google sign-in, Picker and Drive files stored locally in the runner for sync testing. No real Google account is used.")
+                    Text("Fake Google sign-in, Picker and local Drive files. No real account.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -39,7 +39,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle("Simulate Dexcom", isOn: $model.simulateDexcom)
                         .toggleStyle(.switch)
-                    Text("Fake Dexcom Share sign-in and glucose readings generated locally in the runner. Any login details are accepted for testing; no real Dexcom account is contacted.")
+                    Text("Fake Dexcom Share readings generated locally. Any login works.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -50,7 +50,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Devices")
                         .font(.subheadline.bold())
-                    Text("Device 1 is the main preview. Add Device 2 to test sync side by side. Each device has its own ID, storage and logins; simulated Drive is shared between them.")
+                    Text("Each device has its own ID, storage and logins. Simulated Drive is shared.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -74,7 +74,7 @@ struct ContentView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    Text("Mobile uses a 390-point phone width and iPhone browser identity. Tablet uses 820 points. Desktop fills the window.")
+                    Text("Mobile 390 · Tablet 820 · Desktop fills window.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -132,7 +132,7 @@ struct ContentView: View {
                     }
                 }
 
-                .frame(height: 140)
+                .frame(height: 260)
 
                 Text(model.status)
                     .font(.caption)
