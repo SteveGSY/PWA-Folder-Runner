@@ -8,7 +8,7 @@ struct ContentView: View {
         HSplitView {
             ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("PWA Folder Runner 1.8")
+                Text("PWA Folder Runner 1.9")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -141,8 +141,9 @@ struct ContentView: View {
                     .padding(.bottom, 4)
             }
             .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(width: 330)
+            .frame(minWidth: 260, idealWidth: 330, maxWidth: 380, maxHeight: .infinity)
 
             Group {
             if let url = model.serverURL, let app = model.runningApp {
@@ -234,7 +235,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             }
-            .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
         }
         .confirmationDialog(
             "Clear this app’s local data?",
