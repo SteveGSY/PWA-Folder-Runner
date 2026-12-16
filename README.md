@@ -3,8 +3,8 @@
 A small native Mac app (SwiftUI + WKWebView) that runs Progressive Web Apps
 straight from a folder on your computer — no uploading, no web hosting.
 
-Pick a folder, and every subfolder containing an `index.html` shows up as an
-app. Press **Run** and it is served by a tiny built-in web server bound to
+Pick a folder, and every app folder containing an `index.html` within three
+levels below it shows up as an app. Press **Run** and it is served by a tiny built-in web server bound to
 `127.0.0.1` only, then displayed in the app window. Because `127.0.0.1` is a
 secure context, service workers, offline caching and `localStorage` all work
 exactly as they would on a real website.

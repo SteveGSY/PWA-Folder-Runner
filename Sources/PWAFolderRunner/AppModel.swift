@@ -161,24 +161,52 @@ final class AppModel: ObservableObject {
 
     private func scan(_ root: URL) {
         var found: [PWAApp] = []
-        if isPWA(root) { found.append(makeApp(root)) }
+        var scanError: Error?
 
-        let fm = FileManager.default
-        if let children = try? fm.contentsOfDirectory(
-            at: root,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles]
-        ) {
+        // Search the chosen folder and up to three levels below it, so
+        // picking Desktop, Pipsteady, or Pipsteady-repo all find the app.
+        // Once a folder is recognised as a PWA we do not descend into it,
+        // which avoids listing nested test/demo pages inside an app.
+        func visit(_ folder: URL, depth: Int) {
+            if isPWA(folder) {
+                found.append(makeApp(folder))
+                return
+            }
+            guard depth < 3 else { return }
+
+            let children: [URL]
+            do {
+                children = try FileManager.default.contentsOfDirectory(
+                    at: folder,
+                    includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey],
+                    options: [.skipsHiddenFiles]
+                )
+            } catch {
+                if scanError == nil { scanError = error }
+                return
+            }
+
             for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-                let isDir = (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-                if isDir && isPWA(child) { found.append(makeApp(child)) }
+                let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+                let isDir = values?.isDirectory ?? false
+                let isPackage = values?.isPackage ?? false
+                let name = child.lastPathComponent
+                if isDir && !isPackage && name != "node_modules" && name != ".build" {
+                    visit(child, depth: depth + 1)
+                }
             }
         }
 
-        apps = found
-        status = found.isEmpty
-            ? "No PWAs found. A PWA folder needs an index.html file."
-            : "Found \(found.count) app\(found.count == 1 ? "" : "s") in \(root.lastPathComponent)."
+        visit(root, depth: 0)
+        apps = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+
+        if !apps.isEmpty {
+            status = "Found \(apps.count) app\(apps.count == 1 ? "" : "s") under \(root.path)."
+        } else if let scanError {
+            status = "Could not read \(root.path): \(scanError.localizedDescription)"
+        } else {
+            status = "No PWAs found under \(root.path). A PWA folder needs an index.html file."
+        }
     }
 
     private func isPWA(_ folder: URL) -> Bool {
