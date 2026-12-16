@@ -20,8 +20,11 @@ exactly as they would on a real website.
   `localStorage`, IndexedDB and service worker persist like a real site
 - **Clear App Data** wipes the running app's local storage, IndexedDB,
   cache and service worker, then reloads it for a fresh test
+- The PWA preview opens in its own window, separate from settings,
+  starting at standard iPhone size (390 × 844 points)
 - **Browser view** settings for Desktop, Mobile (390-point phone width
-  with an iPhone browser identity) and Tablet (820 points)
+  with an iPhone browser identity) and Tablet (820 points); changing
+  the setting resizes the preview window
 - **Simulate Dexcom** (optional, off by default) fakes Dexcom Share
   sign-in and glucose readings locally in the runner; any login details
   are accepted for testing and no real Dexcom account is contacted

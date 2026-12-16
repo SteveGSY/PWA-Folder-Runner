@@ -7,7 +7,7 @@ struct ContentView: View {
     var body: some View {
         HSplitView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("PWA Folder Runner 1.4")
+                Text("PWA Folder Runner 1.5")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -169,22 +169,23 @@ struct ContentView: View {
                     }
                     .padding(10)
                     Divider()
-                    ZStack {
-                        Color(nsColor: .windowBackgroundColor)
-                        WebView(
-                            url: url,
-                            reloadToken: model.reloadToken,
-                            clearDataToken: model.clearDataToken,
-                            simulateDrive: model.simulateDrive,
-                            simulateDexcom: model.simulateDexcom,
-                            viewportMode: model.viewportMode
-                        )
-                        .frame(
-                            maxWidth: model.viewportMode == "mobile" ? 390 : (model.viewportMode == "tablet" ? 820 : .infinity),
-                            maxHeight: .infinity
-                        )
-                        .id("\(app.id.path)|\(model.simulateDrive)|\(model.simulateDexcom)|\(model.viewportMode)")
+                    VStack(spacing: 12) {
+                        Image(systemName: "iphone")
+                            .font(.system(size: 52))
+                            .foregroundStyle(.secondary)
+                        Text("Preview opens in its own window")
+                            .font(.title3.bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Settings stay in this window. The preview starts at standard iPhone size (390 × 844) so the PWA displays correctly.")
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Open Preview Window") { model.openPreviewWindow() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
                     }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
                 VStack(spacing: 12) {
@@ -228,6 +229,93 @@ struct ContentView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This deletes only the fake Drive files stored locally in PWA Folder Runner. Real Google Drive is not touched.")
+        }
+    }
+}
+
+struct PreviewView: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        if let url = model.serverURL, let app = model.runningApp {
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(app.name)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if model.simulateDrive {
+                            Text("Simulated Drive")
+                                .font(.caption.bold())
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(.green.opacity(0.18), in: Capsule())
+                        }
+                        if model.simulateDexcom {
+                            Text("Simulated Dexcom")
+                                .font(.caption.bold())
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(.blue.opacity(0.18), in: Capsule())
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Text(url.absoluteString)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(model.status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        Button("Reload") { model.reload() }
+                        Button("Clear App Data…", role: .destructive) {
+                            model.showClearAppData = true
+                        }
+                        Button("Stop") { model.stop() }
+                        Spacer(minLength: 0)
+                    }
+                }
+                .padding(10)
+                Divider()
+                WebView(
+                    url: url,
+                    reloadToken: model.reloadToken,
+                    clearDataToken: model.clearDataToken,
+                    simulateDrive: model.simulateDrive,
+                    simulateDexcom: model.simulateDexcom,
+                    viewportMode: model.viewportMode
+                )
+                .id("\(app.id.path)|\(model.simulateDrive)|\(model.simulateDexcom)|\(model.viewportMode)")
+            }
+            .confirmationDialog(
+                "Clear this app’s local data?",
+                isPresented: $model.showClearAppData,
+                titleVisibility: .visible
+            ) {
+                Button("Clear App Data and Reload", role: .destructive) {
+                    model.clearRunningAppData()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This clears local storage, IndexedDB, cache and the service worker for the running app, then reloads it for a fresh test. Simulated Drive files are kept.")
+            }
+        } else {
+            VStack(spacing: 12) {
+                Image(systemName: "iphone")
+                    .font(.system(size: 52))
+                    .foregroundStyle(.secondary)
+                Text("No preview running")
+                    .font(.title3.bold())
+                Text("Choose a folder in the settings window, then press Run.")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

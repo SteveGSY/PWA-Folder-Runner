@@ -17,6 +17,8 @@ struct PWAFolderRunnerApp: App {
                     .keyboardShortcut("o", modifiers: [.command])
             }
             CommandMenu("App") {
+                Button("Open Preview Window") { model.openPreviewWindow() }
+                    .disabled(model.runningApp == nil)
                 Button("Reload") { model.reload() }
                     .keyboardShortcut("r", modifiers: [.command])
                     .disabled(model.runningApp == nil)

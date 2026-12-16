@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 
 struct PWAApp: Identifiable, Hashable {
     let id: URL
@@ -42,16 +43,18 @@ final class AppModel: ObservableObject {
             }
         }
     }
-    @Published var viewportMode = "desktop" {
+    @Published var viewportMode = "mobile" {
         didSet {
             UserDefaults.standard.set(viewportMode, forKey: viewportModeKey)
+            resizePreviewWindow()
             if runningApp != nil {
-                status = "Browser view set to \(viewportMode). The app has reloaded at that size."
+                status = "Browser view set to \(viewportMode). The preview window has resized and reloaded at that size."
             }
         }
     }
 
     private let server = LocalServer()
+    private var previewWindow: NSWindow?
     private var scopedURL: URL?
     private let bookmarkKey = "rootFolderBookmark"
     private let portsKey = "appPorts"
@@ -62,7 +65,8 @@ final class AppModel: ObservableObject {
     init() {
         simulateDrive = UserDefaults.standard.bool(forKey: simulateDriveKey)
         simulateDexcom = UserDefaults.standard.bool(forKey: simulateDexcomKey)
-        viewportMode = UserDefaults.standard.string(forKey: viewportModeKey) ?? "desktop"
+        // Always start in the standard iPhone preview size Stephen asked for.
+        viewportMode = "mobile"
         restoreBookmark()
     }
 
@@ -101,6 +105,7 @@ final class AppModel: ObservableObject {
                 serverURL = URL(string: "http://127.0.0.1:\(port)/")
                 status = "Running \(app.name) at \(serverURL!.absoluteString)"
                 reloadToken = UUID()
+                openPreviewWindow()
                 return
             } catch {
                 lastError = error
@@ -108,6 +113,49 @@ final class AppModel: ObservableObject {
         }
 
         status = "Could not start local server: \(lastError?.localizedDescription ?? "no free local port")"
+    }
+
+    func openPreviewWindow() {
+        let size = previewContentSize()
+        if let previewWindow {
+            previewWindow.setContentSize(size)
+            previewWindow.title = runningApp.map { "Preview — \($0.name)" } ?? "PWA Preview"
+            previewWindow.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: size.width, height: size.height),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = runningApp.map { "Preview — \($0.name)" } ?? "PWA Preview"
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: PreviewView().environmentObject(self))
+        window.setContentSize(size)
+        window.center()
+        previewWindow = window
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func previewContentSize() -> NSSize {
+        switch viewportMode {
+        case "desktop":
+            return NSSize(width: 1280, height: 860)
+        case "tablet":
+            return NSSize(width: 820, height: 1000)
+        default:
+            // Standard iPhone logical size (390 x 844 points), plus the
+            // preview header above the web page.
+            return NSSize(width: 390, height: 944)
+        }
+    }
+
+    private func resizePreviewWindow() {
+        previewWindow?.setContentSize(previewContentSize())
     }
 
     func stop() {
