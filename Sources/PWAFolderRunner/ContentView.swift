@@ -3,8 +3,6 @@ import WebKit
 
 struct ContentView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var showClearAppData = false
-    @State private var showClearSimulatedDrive = false
 
     var body: some View {
         NavigationSplitView {
@@ -27,7 +25,7 @@ struct ContentView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if model.simulateDrive {
                         Button("Clear Simulated Drive…", role: .destructive) {
-                            showClearSimulatedDrive = true
+                            model.showClearSimulatedDrive = true
                         }
                         .buttonStyle(.borderless)
                     }
@@ -112,7 +110,7 @@ struct ContentView: View {
                         }
                         Button("Reload") { model.reload() }
                         Button("Clear App Data…", role: .destructive) {
-                            showClearAppData = true
+                            model.showClearAppData = true
                         }
                         Button("Open in Browser") { model.openInBrowser() }
                         Button("Stop") { model.stop() }
@@ -146,7 +144,7 @@ struct ContentView: View {
         }
         .confirmationDialog(
             "Clear this app’s local data?",
-            isPresented: $showClearAppData,
+            isPresented: $model.showClearAppData,
             titleVisibility: .visible
         ) {
             Button("Clear App Data and Reload", role: .destructive) {
@@ -158,7 +156,7 @@ struct ContentView: View {
         }
         .confirmationDialog(
             "Clear simulated Google Drive?",
-            isPresented: $showClearSimulatedDrive,
+            isPresented: $model.showClearSimulatedDrive,
             titleVisibility: .visible
         ) {
             Button("Clear Simulated Drive", role: .destructive) {

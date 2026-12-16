@@ -17,6 +17,11 @@ final class AppModel: ObservableObject {
     @Published var status = "Choose a folder containing one or more PWAs."
     @Published var reloadToken = UUID()
     @Published var clearDataToken = UUID()
+    // Confirmation-dialog flags live here rather than as @State in the view:
+    // Stephen's Command Line Tools SDK is missing the SwiftUI @State macro
+    // plugin, so @State fails to compile there.
+    @Published var showClearAppData = false
+    @Published var showClearSimulatedDrive = false
     @Published var simulateDrive = false {
         didSet {
             UserDefaults.standard.set(simulateDrive, forKey: simulateDriveKey)
