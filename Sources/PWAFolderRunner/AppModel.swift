@@ -119,6 +119,11 @@ final class AppModel: ObservableObject {
         let size = previewContentSize()
         if let previewWindow {
             previewWindow.setContentSize(size)
+            if let visible = NSScreen.main?.visibleFrame {
+                let x = visible.midX - size.width / 2
+                let y = visible.maxY - size.height
+                previewWindow.setFrameOrigin(NSPoint(x: x, y: max(visible.minY, y)))
+            }
             previewWindow.title = runningApp.map { "Preview — \($0.name)" } ?? "PWA Preview"
             previewWindow.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -135,22 +140,32 @@ final class AppModel: ObservableObject {
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: PreviewView().environmentObject(self))
         window.setContentSize(size)
-        window.center()
+        if let visible = NSScreen.main?.visibleFrame {
+            let x = visible.midX - size.width / 2
+            let y = visible.maxY - size.height
+            window.setFrameOrigin(NSPoint(x: x, y: max(visible.minY, y)))
+        } else {
+            window.center()
+        }
         previewWindow = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     private func previewContentSize() -> NSSize {
+        let visible = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let maxWidth = max(320, visible.width - 24)
+        let maxHeight = max(480, visible.height - 16)
         switch viewportMode {
         case "desktop":
-            return NSSize(width: 1280, height: 860)
+            return NSSize(width: min(1280, maxWidth), height: min(860, maxHeight))
         case "tablet":
-            return NSSize(width: 820, height: 1000)
+            return NSSize(width: min(820, maxWidth), height: min(1000, maxHeight))
         default:
-            // Standard iPhone logical size (390 x 844 points), plus the
-            // preview header above the web page.
-            return NSSize(width: 390, height: 944)
+            // Standard iPhone width (390 points). Height is 844 for the
+            // page plus a compact header, capped to the Mac screen so
+            // the bottom of the preview is never cut off.
+            return NSSize(width: min(390, maxWidth), height: min(888, maxHeight))
         }
     }
 

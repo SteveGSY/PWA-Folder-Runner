@@ -7,7 +7,7 @@ struct ContentView: View {
     var body: some View {
         HSplitView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("PWA Folder Runner 1.5")
+                Text("PWA Folder Runner 1.6")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -260,15 +260,6 @@ struct PreviewView: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    Text(url.absoluteString)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(model.status)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         Button("Reload") { model.reload() }
                         Button("Clear App Data…", role: .destructive) {
