@@ -6,9 +6,8 @@ struct ContentView: View {
 
     var body: some View {
         HSplitView {
-            ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("PWA Folder Runner 2.1")
+                Text("PWA Folder Runner 2.2")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -132,7 +131,7 @@ struct ContentView: View {
                     }
                 }
 
-                .frame(height: 260)
+                .frame(minHeight: 180, maxHeight: .infinity)
 
                 Text(model.status)
                     .font(.caption)
@@ -141,8 +140,6 @@ struct ContentView: View {
                     .padding(.bottom, 4)
             }
             .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            }
             .frame(minWidth: 260, idealWidth: 330, maxWidth: 380, maxHeight: .infinity)
 
             Group {
