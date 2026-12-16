@@ -44,25 +44,36 @@ works with any local PWA.
 - Nothing leaves your Mac: the server listens on `127.0.0.1` only
 - Closing the main window quits the app completely
 
-## Quick start
+## Build and install
 
-Requires macOS 13 or later and the Xcode command line tools
-(`xcode-select --install`). No full Xcode and no Apple Developer account
-needed.
+Requires macOS 13 or later and the Xcode command line tools. No full Xcode
+and no Apple Developer account needed.
 
-```bash
-git clone https://github.com/SteveGSY/PWA-Folder-Runner.git
-cd PWA-Folder-Runner
-bash build-app.sh
-open "PWA Folder Runner.app"
-```
+1. Install the Xcode command line tools if you do not already have them:
 
-To keep it, drag `PWA Folder Runner.app` into `/Applications`.
+   ```bash
+   xcode-select --install
+   ```
 
-> The app is ad-hoc signed for local use. If macOS complains the first time,
-> right-click the app and choose **Open**.
+2. Download or clone the project:
 
-Or just run it from source:
+   ```bash
+   git clone https://github.com/SteveGSY/PWA-Folder-Runner.git
+   cd PWA-Folder-Runner
+   ```
+
+3. Build the app:
+
+   ```bash
+   bash build-app.sh
+   open "PWA Folder Runner.app"
+   ```
+
+4. Optional: drag **PWA Folder Runner.app** into **Applications** to keep
+   it. If macOS complains the first time, right-click the app and choose
+   **Open**. The app is ad-hoc signed for local use.
+
+Or just run it from source without building an app bundle:
 
 ```bash
 swift run
@@ -70,6 +81,27 @@ swift run
 
 An example app is included in `ExampleApps/` — choose that folder in the
 app to try it straight away.
+
+## How to use
+
+1. Click **Choose Folder…** and pick the folder containing your PWAs. Any
+   subfolder with an `index.html` (up to three levels down) appears in the
+   list.
+2. Press **Run** beside an app. It opens in its own preview window at
+   standard iPhone size, separate from the settings window.
+3. Use **Browser view** to switch the preview between **Mobile**,
+   **Tablet** and **Desktop**.
+4. Turn on **Simulate Google Drive** and/or **Simulate Dexcom** in the
+   sidebar if you want fake sign-ins and test data — no real accounts are
+   contacted.
+5. Click **Add Device 2** to open a second preview alongside the first for
+   sync testing. Each device has its own storage and logins; simulated
+   Drive is shared between them.
+6. Use **Reload** to refresh a preview, **Clear App Data…** to wipe that
+   device back to a fresh test, and **Stop** to stop serving the app.
+7. Close the main window with the red X to quit completely.
+
+No hosting, no uploading — everything stays on your Mac.
 
 ## Folder layout
 
