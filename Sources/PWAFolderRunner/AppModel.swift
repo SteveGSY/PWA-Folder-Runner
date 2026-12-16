@@ -16,8 +16,10 @@ final class AppModel: ObservableObject {
     @Published var runningApp: PWAApp?
     @Published var serverURL: URL?
     @Published var status = "Choose a folder containing one or more PWAs."
-    @Published var reloadToken = UUID()
-    @Published var clearDataToken = UUID()
+    @Published var reloadTokens: [Int: UUID] = [1: UUID(), 2: UUID()]
+    @Published var clearDataTokens: [Int: UUID] = [1: UUID(), 2: UUID()]
+    @Published var secondDeviceEnabled = false
+    @Published var clearDevice = 1
     // Confirmation-dialog flags live here rather than as @State in the view:
     // Stephen's Command Line Tools SDK is missing the SwiftUI @State macro
     // plugin, so @State fails to compile there.
@@ -54,7 +56,7 @@ final class AppModel: ObservableObject {
     }
 
     private let server = LocalServer()
-    private var previewWindow: NSWindow?
+    private var previewWindows: [Int: NSWindow] = [:]
     private var scopedURL: URL?
     private let bookmarkKey = "rootFolderBookmark"
     private let portsKey = "appPorts"
@@ -104,8 +106,9 @@ final class AppModel: ObservableObject {
                 runningApp = app
                 serverURL = URL(string: "http://127.0.0.1:\(port)/")
                 status = "Running \(app.name) at \(serverURL!.absoluteString)"
-                reloadToken = UUID()
-                openPreviewWindow()
+                reloadTokens[1] = UUID()
+                openPreviewWindow(device: 1)
+                if secondDeviceEnabled { openPreviewWindow(device: 2) }
                 return
             } catch {
                 lastError = error
@@ -115,16 +118,16 @@ final class AppModel: ObservableObject {
         status = "Could not start local server: \(lastError?.localizedDescription ?? "no free local port")"
     }
 
-    func openPreviewWindow() {
+    func openPreviewWindow(device: Int = 1) {
         let size = previewContentSize()
-        if let previewWindow {
+        if let previewWindow = previewWindows[device] {
             previewWindow.setContentSize(size)
             if let visible = NSScreen.main?.visibleFrame {
-                let x = visible.midX - size.width / 2
+                let x = visible.midX - size.width / 2 + (device == 2 ? size.width + 16 : 0)
                 let y = visible.maxY - size.height
                 previewWindow.setFrameOrigin(NSPoint(x: x, y: max(visible.minY, y)))
             }
-            previewWindow.title = runningApp.map { "Preview — \($0.name)" } ?? "PWA Preview"
+            previewWindow.title = runningApp.map { "Device \(device) — \($0.name)" } ?? "Device \(device) Preview"
             previewWindow.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
@@ -136,18 +139,18 @@ final class AppModel: ObservableObject {
             backing: .buffered,
             defer: false
         )
-        window.title = runningApp.map { "Preview — \($0.name)" } ?? "PWA Preview"
+        window.title = runningApp.map { "Device \(device) — \($0.name)" } ?? "Device \(device) Preview"
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: PreviewView().environmentObject(self))
+        window.contentView = NSHostingView(rootView: PreviewView(device: device).environmentObject(self))
         window.setContentSize(size)
         if let visible = NSScreen.main?.visibleFrame {
-            let x = visible.midX - size.width / 2
+            let x = visible.midX - size.width / 2 + (device == 2 ? size.width + 16 : 0)
             let y = visible.maxY - size.height
             window.setFrameOrigin(NSPoint(x: x, y: max(visible.minY, y)))
         } else {
             window.center()
         }
-        previewWindow = window
+        previewWindows[device] = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -170,7 +173,9 @@ final class AppModel: ObservableObject {
     }
 
     private func resizePreviewWindow() {
-        previewWindow?.setContentSize(previewContentSize())
+        for window in previewWindows.values {
+            window.setContentSize(previewContentSize())
+        }
     }
 
     func stop() {
@@ -180,18 +185,44 @@ final class AppModel: ObservableObject {
         status = "Stopped."
     }
 
-    func reload() { reloadToken = UUID() }
+    func reload(device: Int = 1) { reloadTokens[device] = UUID() }
 
-    func clearRunningAppData() {
+    func addSecondDevice() {
+        secondDeviceEnabled = true
+        status = "Device 2 added. It has separate storage and logins; simulated Drive is shared so sync can be tested between devices."
+        if runningApp != nil { openPreviewWindow(device: 2) }
+    }
+
+    func removeSecondDevice() {
+        secondDeviceEnabled = false
+        previewWindows[2]?.close()
+        previewWindows[2] = nil
+        status = "Device 2 removed. Its separate storage is kept for next time."
+    }
+
+    func deviceDataStoreID(_ device: Int) -> UUID {
+        let key = "deviceDataStoreID\(device)"
+        if let saved = UserDefaults.standard.string(forKey: key), let id = UUID(uuidString: saved) {
+            return id
+        }
+        let id = UUID()
+        UserDefaults.standard.set(id.uuidString, forKey: key)
+        return id
+    }
+
+    func clearRunningAppData(device: Int = 1) {
         guard let runningApp else { return }
-        clearDataToken = UUID()
-        status = "Cleared local storage, IndexedDB, cache and service worker for \(runningApp.name), then reloaded it. Simulated Drive files were kept."
+        clearDataTokens[device] = UUID()
+        status = "Cleared Device \(device) local storage, IndexedDB, cache and service worker for \(runningApp.name), then reloaded it. Simulated Drive files were kept."
     }
 
     func clearSimulatedDrive() {
         SimulatedDriveStore.shared.clear()
         status = "Simulated Google Drive cleared. Real Google Drive was not touched."
-        if runningApp != nil { reloadToken = UUID() }
+        if runningApp != nil {
+            reloadTokens[1] = UUID()
+            reloadTokens[2] = UUID()
+        }
     }
 
     func openInBrowser() {

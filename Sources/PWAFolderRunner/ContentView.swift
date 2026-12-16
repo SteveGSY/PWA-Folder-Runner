@@ -7,7 +7,7 @@ struct ContentView: View {
     var body: some View {
         HSplitView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("PWA Folder Runner 1.6")
+                Text("PWA Folder Runner 1.7")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -42,6 +42,23 @@ struct ContentView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Devices")
+                        .font(.subheadline.bold())
+                    Text("Device 1 is the main preview. Add Device 2 to test sync side by side. Each device has its own ID, storage and logins; simulated Drive is shared between them.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if model.secondDeviceEnabled {
+                        Button("Open Device 2") { model.openPreviewWindow(device: 2) }
+                        Button("Remove Device 2", role: .destructive) { model.removeSecondDevice() }
+                    } else {
+                        Button("Add Device 2") { model.addSecondDevice() }
+                    }
                 }
                 .padding(10)
                 .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
@@ -160,6 +177,7 @@ struct ContentView: View {
                         HStack(spacing: 10) {
                             Button("Reload") { model.reload() }
                             Button("Clear App Data…", role: .destructive) {
+                                model.clearDevice = 1
                                 model.showClearAppData = true
                             }
                             Button("Open in Browser") { model.openInBrowser() }
@@ -180,9 +198,18 @@ struct ContentView: View {
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        Button("Open Preview Window") { model.openPreviewWindow() }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
+                        HStack(spacing: 10) {
+                            Button("Open Device 1") { model.openPreviewWindow(device: 1) }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.large)
+                            if model.secondDeviceEnabled {
+                                Button("Open Device 2") { model.openPreviewWindow(device: 2) }
+                                    .controlSize(.large)
+                            } else {
+                                Button("Add Device 2") { model.addSecondDevice() }
+                                    .controlSize(.large)
+                            }
+                        }
                     }
                     .padding(24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -212,7 +239,7 @@ struct ContentView: View {
             titleVisibility: .visible
         ) {
             Button("Clear App Data and Reload", role: .destructive) {
-                model.clearRunningAppData()
+                model.clearRunningAppData(device: model.clearDevice)
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -234,6 +261,7 @@ struct ContentView: View {
 }
 
 struct PreviewView: View {
+    let device: Int
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
@@ -241,7 +269,7 @@ struct PreviewView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        Text(app.name)
+                        Text("Device \(device) — \(app.name)")
                             .font(.headline)
                             .fixedSize(horizontal: false, vertical: true)
                         if model.simulateDrive {
@@ -261,8 +289,9 @@ struct PreviewView: View {
                         Spacer(minLength: 0)
                     }
                     HStack(spacing: 10) {
-                        Button("Reload") { model.reload() }
+                        Button("Reload") { model.reload(device: device) }
                         Button("Clear App Data…", role: .destructive) {
+                            model.clearDevice = device
                             model.showClearAppData = true
                         }
                         Button("Stop") { model.stop() }
@@ -273,13 +302,15 @@ struct PreviewView: View {
                 Divider()
                 WebView(
                     url: url,
-                    reloadToken: model.reloadToken,
-                    clearDataToken: model.clearDataToken,
+                    device: device,
+                    dataStoreID: model.deviceDataStoreID(device),
+                    reloadToken: model.reloadTokens[device] ?? UUID(),
+                    clearDataToken: model.clearDataTokens[device] ?? UUID(),
                     simulateDrive: model.simulateDrive,
                     simulateDexcom: model.simulateDexcom,
                     viewportMode: model.viewportMode
                 )
-                .id("\(app.id.path)|\(model.simulateDrive)|\(model.simulateDexcom)|\(model.viewportMode)")
+                .id("\(device)|\(app.id.path)|\(model.simulateDrive)|\(model.simulateDexcom)|\(model.viewportMode)")
             }
             .confirmationDialog(
                 "Clear this app’s local data?",
@@ -287,7 +318,7 @@ struct PreviewView: View {
                 titleVisibility: .visible
             ) {
                 Button("Clear App Data and Reload", role: .destructive) {
-                    model.clearRunningAppData()
+                    model.clearRunningAppData(device: model.clearDevice)
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
@@ -313,6 +344,8 @@ struct PreviewView: View {
 
 struct WebView: NSViewRepresentable {
     let url: URL
+    let device: Int
+    let dataStoreID: UUID
     let reloadToken: UUID
     let clearDataToken: UUID
     let simulateDrive: Bool
@@ -321,7 +354,11 @@ struct WebView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        if #available(macOS 14.0, *) {
+            config.websiteDataStore = WKWebsiteDataStore(forIdentifier: dataStoreID)
+        } else {
+            config.websiteDataStore = device == 1 ? .default() : .nonPersistent()
+        }
         if simulateDrive || simulateDexcom {
             config.userContentController.addScriptMessageHandler(
                 SimulatedDriveStore.shared,

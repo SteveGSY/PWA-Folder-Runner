@@ -22,6 +22,9 @@ exactly as they would on a real website.
   cache and service worker, then reloads it for a fresh test
 - The PWA preview opens in its own window, separate from settings,
   starting at standard iPhone size (390 × 844 points)
+- **Add Device 2** opens a second preview alongside Device 1 for
+  sync testing; each device has its own ID, storage and logins,
+  while simulated Drive is shared between them
 - **Browser view** settings for Desktop, Mobile (390-point phone width
   with an iPhone browser identity) and Tablet (820 points); changing
   the setting resizes the preview window

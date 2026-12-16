@@ -17,7 +17,10 @@ struct PWAFolderRunnerApp: App {
                     .keyboardShortcut("o", modifiers: [.command])
             }
             CommandMenu("App") {
-                Button("Open Preview Window") { model.openPreviewWindow() }
+                Button("Open Device 1") { model.openPreviewWindow(device: 1) }
+                Button(model.secondDeviceEnabled ? "Open Device 2" : "Add Device 2") {
+                    if model.secondDeviceEnabled { model.openPreviewWindow(device: 2) } else { model.addSecondDevice() }
+                }
                     .disabled(model.runningApp == nil)
                 Button("Reload") { model.reload() }
                     .keyboardShortcut("r", modifiers: [.command])
