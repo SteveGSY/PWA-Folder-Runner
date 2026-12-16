@@ -44,6 +44,15 @@ works with any local PWA.
 - Nothing leaves your Mac: the server listens on `127.0.0.1` only
 - Closing the main window quits the app completely
 
+## Install with Homebrew
+
+```bash
+brew install --cask stevegsy/tap/pwa-folder-runner
+```
+
+The app is ad-hoc signed and not notarised. If macOS blocks it the first
+time, right-click the app in /Applications and choose **Open**.
+
 ## Build and install
 
 Requires macOS 13 or later and the Xcode command line tools. No full Xcode
