@@ -4,16 +4,17 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # Stephen's Command Line Tools install emits two harmless ld search-path
-# warnings on every build. Hide only those exact lines; show everything
-# else, and show the full log if the build fails.
-BUILD_LOG="$(mktemp)"
-if swift build -c release >"$BUILD_LOG" 2>&1; then
-    grep -v "ld: warning: search path '/Library/Developer/CommandLineTools/" "$BUILD_LOG" || true
-    rm -f "$BUILD_LOG"
-else
-    cat "$BUILD_LOG"
-    rm -f "$BUILD_LOG"
-    exit 1
+# warnings on every build. Hide only those exact lines, streaming the
+# rest live so the build never looks stuck. pipefail (set above) keeps
+# a failed build failing.
+echo "Building PWA Folder Runner…"
+set +o pipefail
+swift build -c release 2>&1 | grep -v "ld: warning: search path '/Library/Developer/CommandLineTools/"
+BUILD_STATUS=${PIPESTATUS[0]}
+set -o pipefail
+if [ "$BUILD_STATUS" -ne 0 ]; then
+    echo "Build failed — see errors above."
+    exit "$BUILD_STATUS"
 fi
 BIN="$(swift build -c release --show-bin-path)/PWAFolderRunner"
 APP="PWA Folder Runner.app"
@@ -52,7 +53,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>PWA Folder Runner</string>
     <key>CFBundleDisplayName</key><string>PWA Folder Runner</string>
     <key>CFBundleIdentifier</key><string>uk.stevegsy.pwafolderrunner</string>
-    <key>CFBundleVersion</key><string>10</string>
+    <key>CFBundleVersion</key><string>11</string>
     <key>CFBundleShortVersionString</key><string>1.8</string>
 $ICON_PLIST
     <key>CFBundleExecutable</key><string>PWAFolderRunner</string>
