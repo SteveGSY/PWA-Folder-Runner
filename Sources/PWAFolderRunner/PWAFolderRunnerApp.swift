@@ -27,6 +27,12 @@ struct PWAFolderRunnerApp: App {
                     .disabled(model.runningApp == nil)
                 Divider()
                 Toggle("Simulate Google Drive", isOn: $model.simulateDrive)
+                Toggle("Simulate Dexcom", isOn: $model.simulateDexcom)
+                Picker("Browser view", selection: $model.viewportMode) {
+                    Text("Desktop").tag("desktop")
+                    Text("Mobile").tag("mobile")
+                    Text("Tablet").tag("tablet")
+                }
                 Button("Clear Simulated Drive") { model.clearSimulatedDrive() }
                     .disabled(!model.simulateDrive)
                 Divider()

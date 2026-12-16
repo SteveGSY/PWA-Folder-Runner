@@ -32,15 +32,37 @@ final class AppModel: ObservableObject {
             }
         }
     }
+    @Published var simulateDexcom = false {
+        didSet {
+            UserDefaults.standard.set(simulateDexcom, forKey: simulateDexcomKey)
+            if runningApp != nil {
+                status = simulateDexcom
+                    ? "Simulated Dexcom on. The app has reloaded with fake Dexcom Share readings; no real Dexcom account is contacted."
+                    : "Simulated Dexcom off. The app has reloaded without fake Dexcom readings."
+            }
+        }
+    }
+    @Published var viewportMode = "desktop" {
+        didSet {
+            UserDefaults.standard.set(viewportMode, forKey: viewportModeKey)
+            if runningApp != nil {
+                status = "Browser view set to \(viewportMode). The app has reloaded at that size."
+            }
+        }
+    }
 
     private let server = LocalServer()
     private var scopedURL: URL?
     private let bookmarkKey = "rootFolderBookmark"
     private let portsKey = "appPorts"
     private let simulateDriveKey = "simulateDrive"
+    private let simulateDexcomKey = "simulateDexcom"
+    private let viewportModeKey = "viewportMode"
 
     init() {
         simulateDrive = UserDefaults.standard.bool(forKey: simulateDriveKey)
+        simulateDexcom = UserDefaults.standard.bool(forKey: simulateDexcomKey)
+        viewportMode = UserDefaults.standard.string(forKey: viewportModeKey) ?? "desktop"
         restoreBookmark()
     }
 

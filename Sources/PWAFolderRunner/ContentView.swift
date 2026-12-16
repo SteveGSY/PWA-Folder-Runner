@@ -7,7 +7,7 @@ struct ContentView: View {
     var body: some View {
         HSplitView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("PWA Folder Runner 1.3")
+                Text("PWA Folder Runner 1.4")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -35,13 +35,41 @@ struct ContentView: View {
                 .padding(10)
                 .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
 
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle("Simulate Dexcom", isOn: $model.simulateDexcom)
+                        .toggleStyle(.switch)
+                    Text("Fake Dexcom Share sign-in and glucose readings generated locally in the runner. Any login details are accepted for testing; no real Dexcom account is contacted.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Browser view")
+                        .font(.subheadline.bold())
+                    Picker("Browser view", selection: $model.viewportMode) {
+                        Text("Desktop").tag("desktop")
+                        Text("Mobile").tag("mobile")
+                        Text("Tablet").tag("tablet")
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    Text("Mobile uses a 390-point phone width and iPhone browser identity. Tablet uses 820 points. Desktop fills the window.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+
                 if let root = model.rootFolder {
                     HStack {
                         Text(root.path)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .truncationMode(.middle)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button("Rescan") { model.rescan() }
                             .buttonStyle(.borderless)
@@ -99,36 +127,64 @@ struct ContentView: View {
             Group {
             if let url = model.serverURL, let app = model.runningApp {
                 VStack(spacing: 0) {
-                    HStack(spacing: 12) {
-                        Text(app.name).font(.headline)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            Text(app.name)
+                                .font(.headline)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if model.simulateDrive {
+                                Text("Simulated Drive")
+                                    .font(.caption.bold())
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(.green.opacity(0.18), in: Capsule())
+                            }
+                            if model.simulateDexcom {
+                                Text("Simulated Dexcom")
+                                    .font(.caption.bold())
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(.blue.opacity(0.18), in: Capsule())
+                            }
+                            Spacer(minLength: 0)
+                        }
                         Text(url.absoluteString)
                             .font(.caption.monospaced())
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
-                        Spacer()
-                        if model.simulateDrive {
-                            Text("Simulated Drive")
-                                .font(.caption.bold())
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(.green.opacity(0.18), in: Capsule())
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(model.status)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 10) {
+                            Button("Reload") { model.reload() }
+                            Button("Clear App Data…", role: .destructive) {
+                                model.showClearAppData = true
+                            }
+                            Button("Open in Browser") { model.openInBrowser() }
+                            Button("Stop") { model.stop() }
+                            Spacer(minLength: 0)
                         }
-                        Button("Reload") { model.reload() }
-                        Button("Clear App Data…", role: .destructive) {
-                            model.showClearAppData = true
-                        }
-                        Button("Open in Browser") { model.openInBrowser() }
-                        Button("Stop") { model.stop() }
                     }
                     .padding(10)
                     Divider()
-                    WebView(
-                        url: url,
-                        reloadToken: model.reloadToken,
-                        clearDataToken: model.clearDataToken,
-                        simulateDrive: model.simulateDrive
-                    )
-                    .id("\(app.id.path)|\(model.simulateDrive)")
+                    ZStack {
+                        Color(nsColor: .windowBackgroundColor)
+                        WebView(
+                            url: url,
+                            reloadToken: model.reloadToken,
+                            clearDataToken: model.clearDataToken,
+                            simulateDrive: model.simulateDrive,
+                            simulateDexcom: model.simulateDexcom,
+                            viewportMode: model.viewportMode
+                        )
+                        .frame(
+                            maxWidth: model.viewportMode == "mobile" ? 390 : (model.viewportMode == "tablet" ? 820 : .infinity),
+                            maxHeight: .infinity
+                        )
+                        .id("\(app.id.path)|\(model.simulateDrive)|\(model.simulateDexcom)|\(model.viewportMode)")
+                    }
                 }
             } else {
                 VStack(spacing: 12) {
@@ -181,11 +237,13 @@ struct WebView: NSViewRepresentable {
     let reloadToken: UUID
     let clearDataToken: UUID
     let simulateDrive: Bool
+    let simulateDexcom: Bool
+    let viewportMode: String
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
-        if simulateDrive {
+        if simulateDrive || simulateDexcom {
             config.userContentController.addScriptMessageHandler(
                 SimulatedDriveStore.shared,
                 contentWorld: .page,
@@ -193,13 +251,18 @@ struct WebView: NSViewRepresentable {
             )
             config.userContentController.addUserScript(
                 WKUserScript(
-                    source: SimulatedDriveScript.source,
+                    source: "window.__pwaRunnerSimulations = { drive: \(simulateDrive), dexcom: \(simulateDexcom) };\n" + SimulatedDriveScript.source,
                     injectionTime: .atDocumentStart,
                     forMainFrameOnly: true
                 )
             )
         }
         let view = WKWebView(frame: .zero, configuration: config)
+        if viewportMode == "mobile" {
+            view.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+        } else if viewportMode == "tablet" {
+            view.customUserAgent = "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+        }
         view.allowsBackForwardNavigationGestures = true
         context.coordinator.lastURL = url
         context.coordinator.lastToken = reloadToken

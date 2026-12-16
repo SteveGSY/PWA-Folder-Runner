@@ -182,6 +182,7 @@ enum SimulatedDriveScript {
       if (window.__pwaFolderRunnerSimulatedDrive) return;
       window.__pwaFolderRunnerSimulatedDrive = true;
 
+      const simulations = window.__pwaRunnerSimulations || { drive: true, dexcom: false };
       const bridge = window.webkit && window.webkit.messageHandlers
         ? window.webkit.messageHandlers.simulatedDrive
         : null;
@@ -202,9 +203,50 @@ enum SimulatedDriveScript {
         const rawUrl = typeof input === 'string' ? input : input.url;
         let url;
         try { url = new URL(rawUrl, window.location.href); } catch { return originalFetch(input, init); }
+        const isDexcomHost = url.hostname === 'shareous1.dexcom.com' || url.hostname === 'share2.dexcom.com' ||
+          url.hostname === 'share1.dexcom.com' || url.hostname.endsWith('.dexcom.com');
+        if (simulations.dexcom && isDexcomHost && url.pathname.includes('/ShareWebServices/')) {
+          let dexcomBody = init.body;
+          if (dexcomBody == null && typeof input !== 'string' && input.clone) {
+            try { dexcomBody = await input.clone().text(); } catch { dexcomBody = ''; }
+          }
+          let payload = {};
+          try { payload = dexcomBody ? JSON.parse(String(dexcomBody)) : {}; } catch { payload = {}; }
+          if (url.pathname.endsWith('/General/AuthenticatePublisherAccount')) {
+            return jsonResponse('simulated-dexcom-account');
+          }
+          if (url.pathname.endsWith('/General/LoginPublisherAccountById')) {
+            return jsonResponse('simulated-dexcom-session');
+          }
+          if (url.pathname.endsWith('/Publisher/ReadPublisherLatestGlucoseValues')) {
+            const minutes = Math.max(5, Math.min(1440, Number(payload.minutes) || 1440));
+            const maxCount = Math.max(1, Math.min(288, Number(payload.maxCount) || 1));
+            const count = Math.min(maxCount, Math.floor(minutes / 5) + 1);
+            const now = Date.now();
+            const readings = [];
+            for (let i = 0; i < count; i += 1) {
+              const timestamp = now - i * 5 * 60 * 1000;
+              const phase = (timestamp / (5 * 60 * 1000)) / 7;
+              const value = Math.round(117 + 20 * Math.sin(phase) + 7 * Math.sin(phase * 2.7));
+              const slope = Math.cos(phase);
+              const trend = slope > 0.65 ? 'SingleUp' : slope > 0.25 ? 'FortyFiveUp' :
+                slope < -0.65 ? 'SingleDown' : slope < -0.25 ? 'FortyFiveDown' : 'Flat';
+              readings.push({
+                WT: `Date(${timestamp})`,
+                ST: `Date(${timestamp})`,
+                DT: `Date(${timestamp})`,
+                Value: value,
+                Trend: trend
+              });
+            }
+            return jsonResponse(readings);
+          }
+          return errorResponse('Simulated Dexcom does not support that request yet.', 404);
+        }
+
         const isDriveHost = url.hostname === 'www.googleapis.com' || url.hostname === 'upload.googleapis.com';
         const isDrivePath = url.pathname.startsWith('/drive/v3/') || url.pathname.startsWith('/upload/drive/v3/');
-        if (!isDriveHost || !isDrivePath) return originalFetch(input, init);
+        if (!simulations.drive || !isDriveHost || !isDrivePath) return originalFetch(input, init);
 
         const method = String(init.method || (typeof input !== 'string' && input.method) || 'GET').toUpperCase();
         let body = init.body;
@@ -383,7 +425,7 @@ enum SimulatedDriveScript {
         document.body.append(overlay);
       }
 
-      window.google = {
+      if (simulations.drive) window.google = {
         accounts: {
           oauth2: {
             initTokenClient(config) {
@@ -413,13 +455,13 @@ enum SimulatedDriveScript {
           PickerBuilder
         }
       };
-      window.gapi = {
+      if (simulations.drive) window.gapi = {
         load(name, options) {
           setTimeout(() => { if (options && options.callback) options.callback(); }, 0);
         }
       };
 
-      const isGoogleScript = (node) => node && node.tagName === 'SCRIPT' &&
+      const isGoogleScript = (node) => simulations.drive && node && node.tagName === 'SCRIPT' &&
         /accounts\.google\.com\/gsi\/client|apis\.google\.com\/js\/api\.js/.test(node.src || '');
       const fakeScriptLoad = (node) => {
         setTimeout(() => {
@@ -444,7 +486,7 @@ enum SimulatedDriveScript {
         return originalInsertBefore.call(this, node, reference);
       };
 
-      console.info('[PWA Folder Runner] Simulated Google Drive is on. No real Google account will be used.');
+      console.info('[PWA Folder Runner] Simulations on:', simulations);
     })();
     """#
 }

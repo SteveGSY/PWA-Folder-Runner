@@ -20,6 +20,11 @@ exactly as they would on a real website.
   `localStorage`, IndexedDB and service worker persist like a real site
 - **Clear App Data** wipes the running app's local storage, IndexedDB,
   cache and service worker, then reloads it for a fresh test
+- **Browser view** settings for Desktop, Mobile (390-point phone width
+  with an iPhone browser identity) and Tablet (820 points)
+- **Simulate Dexcom** (optional, off by default) fakes Dexcom Share
+  sign-in and glucose readings locally in the runner; any login details
+  are accepted for testing and no real Dexcom account is contacted
 - **Simulate Google Drive** (optional, off by default) fakes Google
   sign-in, the Google Picker and Drive file storage inside the runner,
   so sync flows can be tested without a real Google account. Simulated
