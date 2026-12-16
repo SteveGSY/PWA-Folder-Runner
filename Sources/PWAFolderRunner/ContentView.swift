@@ -7,7 +7,7 @@ struct ContentView: View {
     var body: some View {
         HSplitView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("PWA Folder Runner 2.2")
+                Text("PWA Folder Runner 2.3")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -234,6 +234,7 @@ struct ContentView: View {
             }
             .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
         }
+        .environment(\.controlActiveState, .active)
         .confirmationDialog(
             "Clear this app’s local data?",
             isPresented: $model.showClearAppData,
