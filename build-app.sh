@@ -3,7 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-swift build -c release
+# Stephen's Command Line Tools install emits two harmless ld search-path
+# warnings on every build. Hide only those exact lines; show everything
+# else, and show the full log if the build fails.
+BUILD_LOG="$(mktemp)"
+if swift build -c release >"$BUILD_LOG" 2>&1; then
+    grep -v "ld: warning: search path '/Library/Developer/CommandLineTools/" "$BUILD_LOG" || true
+    rm -f "$BUILD_LOG"
+else
+    cat "$BUILD_LOG"
+    rm -f "$BUILD_LOG"
+    exit 1
+fi
 BIN="$(swift build -c release --show-bin-path)/PWAFolderRunner"
 APP="PWA Folder Runner.app"
 
@@ -41,7 +52,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>PWA Folder Runner</string>
     <key>CFBundleDisplayName</key><string>PWA Folder Runner</string>
     <key>CFBundleIdentifier</key><string>uk.stevegsy.pwafolderrunner</string>
-    <key>CFBundleVersion</key><string>8</string>
+    <key>CFBundleVersion</key><string>9</string>
     <key>CFBundleShortVersionString</key><string>1.7</string>
 $ICON_PLIST
     <key>CFBundleExecutable</key><string>PWAFolderRunner</string>
