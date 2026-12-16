@@ -5,8 +5,10 @@ struct ContentView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        NavigationSplitView {
+        HSplitView {
             VStack(alignment: .leading, spacing: 12) {
+                Text("PWA Folder Runner 1.3")
+                    .font(.headline)
                 Button {
                     model.chooseFolder()
                 } label: {
@@ -84,14 +86,17 @@ struct ContentView: View {
                     }
                 }
 
+                .frame(minHeight: 240)
+
                 Text(model.status)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding()
-            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 380)
-        } detail: {
+            .frame(width: 330)
+
+            Group {
             if let url = model.serverURL, let app = model.runningApp {
                 VStack(spacing: 0) {
                     HStack(spacing: 12) {
@@ -141,6 +146,8 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            }
+            .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
         }
         .confirmationDialog(
             "Clear this app’s local data?",
