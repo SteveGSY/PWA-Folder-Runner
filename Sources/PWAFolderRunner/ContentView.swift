@@ -7,7 +7,7 @@ struct ContentView: View {
     var body: some View {
         HSplitView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("PWA Folder Runner 2.4")
+                Text("PWA Folder Runner 2.5")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
