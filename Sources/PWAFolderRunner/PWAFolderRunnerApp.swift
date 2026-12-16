@@ -1,0 +1,31 @@
+import SwiftUI
+
+@main
+struct PWAFolderRunnerApp: App {
+    @StateObject private var model = AppModel()
+
+    var body: some Scene {
+        WindowGroup("PWA Folder Runner") {
+            ContentView()
+                .environmentObject(model)
+                .frame(minWidth: 900, minHeight: 600)
+        }
+        .windowStyle(.titleBar)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Choose Folder…") { model.chooseFolder() }
+                    .keyboardShortcut("o", modifiers: [.command])
+            }
+            CommandMenu("App") {
+                Button("Reload") { model.reload() }
+                    .keyboardShortcut("r", modifiers: [.command])
+                    .disabled(model.runningApp == nil)
+                Button("Stop") { model.stop() }
+                    .keyboardShortcut(".", modifiers: [.command])
+                    .disabled(model.runningApp == nil)
+                Button("Open in Browser") { model.openInBrowser() }
+                    .disabled(model.serverURL == nil)
+            }
+        }
+    }
+}

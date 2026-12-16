@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hello PWA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  body { font-family: -apple-system, sans-serif; display: grid; place-items: center;
+         min-height: 100vh; margin: 0; background: #0b2e2a; color: #eafff5; }
+  main { text-align: center; }
+  button { font-size: 1rem; padding: .6rem 1.2rem; border-radius: 999px; border: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hello PWA 👋</h1>
+  <p id="count">Served locally by PWA Folder Runner.</p>
+  <button id="tap">Tap me</button>
+</main>
+<script>
+  let n = Number(localStorage.getItem('taps') || 0);
+  const el = document.getElementById('count');
+  const show = () => el.textContent = `Tapped ${n} time${n === 1 ? '' : 's'} (saved in localStorage).`;
+  document.getElementById('tap').onclick = () => { n++; localStorage.setItem('taps', n); show(); };
+  show();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
