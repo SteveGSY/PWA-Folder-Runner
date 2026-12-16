@@ -16,12 +16,26 @@ final class AppModel: ObservableObject {
     @Published var serverURL: URL?
     @Published var status = "Choose a folder containing one or more PWAs."
     @Published var reloadToken = UUID()
+    @Published var clearDataToken = UUID()
+    @Published var simulateDrive = false {
+        didSet {
+            UserDefaults.standard.set(simulateDrive, forKey: simulateDriveKey)
+            if runningApp != nil {
+                status = simulateDrive
+                    ? "Simulated Google Drive on. The app has reloaded with a fake Google sign-in and local Drive files."
+                    : "Simulated Google Drive off. The app has reloaded without the fake Drive."
+            }
+        }
+    }
 
     private let server = LocalServer()
     private var scopedURL: URL?
     private let bookmarkKey = "rootFolderBookmark"
+    private let portsKey = "appPorts"
+    private let simulateDriveKey = "simulateDrive"
 
     init() {
+        simulateDrive = UserDefaults.standard.bool(forKey: simulateDriveKey)
         restoreBookmark()
     }
 
@@ -44,15 +58,29 @@ final class AppModel: ObservableObject {
     }
 
     func run(_ app: PWAApp) {
-        do {
-            let port = try server.start(root: app.folder)
-            runningApp = app
-            serverURL = URL(string: "http://127.0.0.1:\(port)/")
-            status = "Running \(app.name) at \(serverURL!.absoluteString)"
-            reloadToken = UUID()
-        } catch {
-            status = "Could not start local server: \(error.localizedDescription)"
+        // Keep each app on the same 127.0.0.1 port every time. The port is
+        // part of the web origin, so a stable port means the app keeps its
+        // localStorage, IndexedDB and service worker between launches.
+        let preferredPort = stablePort(for: app.folder)
+        var lastError: Error?
+
+        for offset in 0..<20 {
+            let candidate = preferredPort + offset
+            guard candidate <= 65_535 else { break }
+            do {
+                let port = try server.start(root: app.folder, port: UInt16(candidate))
+                savePort(Int(port), for: app.folder)
+                runningApp = app
+                serverURL = URL(string: "http://127.0.0.1:\(port)/")
+                status = "Running \(app.name) at \(serverURL!.absoluteString)"
+                reloadToken = UUID()
+                return
+            } catch {
+                lastError = error
+            }
         }
+
+        status = "Could not start local server: \(lastError?.localizedDescription ?? "no free local port")"
     }
 
     func stop() {
@@ -64,6 +92,18 @@ final class AppModel: ObservableObject {
 
     func reload() { reloadToken = UUID() }
 
+    func clearRunningAppData() {
+        guard let runningApp else { return }
+        clearDataToken = UUID()
+        status = "Cleared local storage, IndexedDB, cache and service worker for \(runningApp.name), then reloaded it. Simulated Drive files were kept."
+    }
+
+    func clearSimulatedDrive() {
+        SimulatedDriveStore.shared.clear()
+        status = "Simulated Google Drive cleared. Real Google Drive was not touched."
+        if runningApp != nil { reloadToken = UUID() }
+    }
+
     func openInBrowser() {
         guard let serverURL else { return }
         NSWorkspace.shared.open(serverURL)
@@ -71,6 +111,39 @@ final class AppModel: ObservableObject {
 
     func reveal(_ app: PWAApp) {
         NSWorkspace.shared.activateFileViewerSelecting([app.folder])
+    }
+
+    private func stablePort(for folder: URL) -> Int {
+        let key = folder.standardizedFileURL.path
+        var ports = UserDefaults.standard.dictionary(forKey: portsKey) as? [String: Int] ?? [:]
+        if let saved = ports[key], (1_024...65_535).contains(saved) {
+            return saved
+        }
+
+        var candidate = deterministicPort(for: key)
+        while ports.values.contains(candidate) {
+            candidate = candidate >= 44_999 ? 20_000 : candidate + 1
+        }
+        ports[key] = candidate
+        UserDefaults.standard.set(ports, forKey: portsKey)
+        return candidate
+    }
+
+    private func savePort(_ port: Int, for folder: URL) {
+        let key = folder.standardizedFileURL.path
+        var ports = UserDefaults.standard.dictionary(forKey: portsKey) as? [String: Int] ?? [:]
+        ports[key] = port
+        UserDefaults.standard.set(ports, forKey: portsKey)
+    }
+
+    private func deterministicPort(for path: String) -> Int {
+        // FNV-1a hash, mapped into a quiet high port range.
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in path.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 1_099_511_628_211
+        }
+        return 20_000 + Int(hash % 25_000)
     }
 
     private func setRoot(_ url: URL) {

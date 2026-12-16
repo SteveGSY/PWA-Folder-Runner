@@ -9,12 +9,15 @@ final class LocalServer {
     private var root: URL?
     private let queue = DispatchQueue(label: "PWAFolderRunner.server")
 
-    func start(root: URL) throws -> UInt16 {
+    func start(root: URL, port: UInt16) throws -> UInt16 {
         stop()
         self.root = root.standardizedFileURL
 
         let params = NWParameters.tcp
-        params.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
+        params.requiredLocalEndpoint = NWEndpoint.hostPort(
+            host: "127.0.0.1",
+            port: NWEndpoint.Port(rawValue: port) ?? .any
+        )
         params.allowLocalEndpointReuse = true
         let listener = try NWListener(using: params)
         self.listener = listener
@@ -25,6 +28,7 @@ final class LocalServer {
             switch state {
             case .ready: semaphore.signal()
             case .failed(let error): startError = error; semaphore.signal()
+            case .cancelled: semaphore.signal()
             default: break
             }
         }
@@ -34,7 +38,14 @@ final class LocalServer {
         listener.start(queue: queue)
         semaphore.wait()
         if let startError { throw startError }
-        return listener.port?.rawValue ?? 0
+        guard let actualPort = listener.port?.rawValue, actualPort != 0 else {
+            throw NSError(
+                domain: "PWAFolderRunner.LocalServer",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "The local server did not start."]
+            )
+        }
+        return actualPort
     }
 
     func stop() {
@@ -72,7 +83,7 @@ final class LocalServer {
 
         // Resolve inside root and refuse anything escaping it.
         let fileURL = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
-        guard fileURL.path.hasPrefix(root.path) else {
+        guard fileURL.path == root.path || fileURL.path.hasPrefix(root.path + "/") else {
             return http(status: "403 Forbidden", type: "text/plain", body: Data("Forbidden".utf8))
         }
 

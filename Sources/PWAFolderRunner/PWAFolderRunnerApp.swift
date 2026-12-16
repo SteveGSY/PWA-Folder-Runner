@@ -23,6 +23,13 @@ struct PWAFolderRunnerApp: App {
                 Button("Stop") { model.stop() }
                     .keyboardShortcut(".", modifiers: [.command])
                     .disabled(model.runningApp == nil)
+                Button("Clear App Data and Reload") { model.clearRunningAppData() }
+                    .disabled(model.runningApp == nil)
+                Divider()
+                Toggle("Simulate Google Drive", isOn: $model.simulateDrive)
+                Button("Clear Simulated Drive") { model.clearSimulatedDrive() }
+                    .disabled(!model.simulateDrive)
+                Divider()
                 Button("Open in Browser") { model.openInBrowser() }
                     .disabled(model.serverURL == nil)
             }
