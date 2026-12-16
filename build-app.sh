@@ -52,8 +52,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>PWA Folder Runner</string>
     <key>CFBundleDisplayName</key><string>PWA Folder Runner</string>
     <key>CFBundleIdentifier</key><string>uk.stevegsy.pwafolderrunner</string>
-    <key>CFBundleVersion</key><string>9</string>
-    <key>CFBundleShortVersionString</key><string>1.7</string>
+    <key>CFBundleVersion</key><string>10</string>
+    <key>CFBundleShortVersionString</key><string>1.8</string>
 $ICON_PLIST
     <key>CFBundleExecutable</key><string>PWAFolderRunner</string>
     <key>CFBundlePackageType</key><string>APPL</string>

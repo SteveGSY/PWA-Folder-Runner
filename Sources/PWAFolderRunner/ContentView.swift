@@ -6,8 +6,9 @@ struct ContentView: View {
 
     var body: some View {
         HSplitView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("PWA Folder Runner 1.7")
+            ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("PWA Folder Runner 1.8")
                     .font(.headline)
                 Button {
                     model.chooseFolder()
@@ -131,14 +132,16 @@ struct ContentView: View {
                     }
                 }
 
-                .frame(minHeight: 240)
+                .frame(height: 180)
 
                 Text(model.status)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 4)
             }
             .padding()
+            }
             .frame(width: 330)
 
             Group {
