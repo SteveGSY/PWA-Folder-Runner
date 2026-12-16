@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CommandString</key>
-    <string>/bin/zsh -lc 'cd "$HOME/Desktop/PWA-Folder-Runner" && echo "Building PWA Folder Runner..." && bash build-app.sh && echo "Build finished. Opening PWA Folder Runner..." && open "PWA Folder Runner.app"'</string>
+    <string>/bin/zsh -lc 'cd "$HOME/Desktop/PWA-Folder-Runner" &amp;&amp; echo "Building PWA Folder Runner..." &amp;&amp; bash build-app.sh &amp;&amp; echo "Build finished. Opening PWA Folder Runner..." &amp;&amp; open "PWA Folder Runner.app"'</string>
     <key>ProfileCurrentVersion</key>
     <real>2.06</real>
     <key>RunCommandAsShell</key>
