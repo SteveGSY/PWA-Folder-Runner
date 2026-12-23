@@ -12,8 +12,26 @@ preview window. Because `127.0.0.1` is a secure context, service workers,
 offline caching and `localStorage` all work exactly as they would on a real
 website.
 
-Built for testing [Pipsteady](https://github.com/SteveGSY/Pipsteady), but it
-works with any local PWA.
+Works with any local PWA — if a folder has an `index.html`, the runner
+will find it.
+
+## Download
+
+Ready-made downloads for Mac and Windows are on the
+[Stephen's Apps](https://muse.ai/s/stephen-s-apps-ixt7lxz5xctncxq/RBzi9IQEbtCigEqeH6qNVei0T07ln7m2g3CAeN8C_mw)
+page — no building needed:
+
+- **Mac** — download the Mac zip, unzip it and drag **PWA Folder
+  Runner.app** into Applications. The app is ad-hoc signed and not
+  notarised, so if macOS blocks it the first time, right-click the app
+  and choose **Open**.
+- **Windows** — download the Windows zip, unzip it and run the .exe.
+  The app is unsigned, so Windows may show a SmartScreen warning —
+  choose **More info**, then **Run anyway**. The Windows version is
+  newer than the Mac version and has had less testing.
+
+Prefer to build it yourself? Homebrew and build-from-source
+instructions for the Mac version are below.
 
 ## Features
 
